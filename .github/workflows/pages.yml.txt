@@ -2,7 +2,7 @@ name: Deploy Etherea to GitHub Pages
 
 on:
   push:
-    branches: ["deploy"]
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:
