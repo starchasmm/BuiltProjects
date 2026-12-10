@@ -1,0 +1,110 @@
+{
+ "results": [
+  [
+   "journal progress counts every required discovery",
+   true,
+   "{'found': 29, 'total': 29}"
+  ],
+  [
+   "journal now lists all four realms",
+   true,
+   "Evergarden\n\u2713\nLullaby Garden\n\u2713\nAstral Archives\n\u2713\nObservatory of Oddities\n\u2713"
+  ],
+  [
+   "journal entries render for found discoveries",
+   true,
+   "8"
+  ],
+  [
+   "journal entry opens its text",
+   true,
+   ""
+  ],
+  [
+   "save written (v11) with every discovery, no duplicates",
+   true,
+   "33 found"
+  ],
+  [
+   "reload: Continue is offered",
+   true,
+   ""
+  ],
+  [
+   "reload: progress preserved",
+   true,
+   ""
+  ],
+  [
+   "reload: all realms still complete",
+   true,
+   ""
+  ],
+  [
+   "Continue resumes where the player left off",
+   true,
+   ""
+  ],
+  [
+   "portal states persist after reload (all identifiable)",
+   true,
+   ""
+  ],
+  [
+   "old (v10) save migrates",
+   true,
+   ""
+  ],
+  [
+   "old save kept untouched",
+   true,
+   ""
+  ],
+  [
+   "corrupt save recovers to a safe default (and is backed up)",
+   true,
+   ""
+  ],
+  [
+   "reset asks for confirmation",
+   true,
+   ""
+  ],
+  [
+   "cancelling keeps progress",
+   true,
+   ""
+  ],
+  [
+   "confirming resets progress",
+   true,
+   ""
+  ],
+  [
+   "settings survive a progress reset",
+   true,
+   ""
+  ],
+  [
+   "renders correctly at 1920x1080",
+   true,
+   ""
+  ],
+  [
+   "renders correctly at 1366x768",
+   true,
+   ""
+  ],
+  [
+   "renders correctly at 1024x600",
+   true,
+   ""
+  ],
+  [
+   "no console errors during the whole run",
+   true,
+   ""
+  ]
+ ],
+ "errors": []
+}

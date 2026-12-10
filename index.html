@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Etherea</title>
+<meta name="description" content="Etherea — a small first-person world of memories, songs, written passages and stars.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/variables.css"><link rel="stylesheet" href="css/main.css"><link rel="stylesheet" href="css/interface.css"><link rel="stylesheet" href="css/menus.css"><link rel="stylesheet" href="css/effects.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+<script>
+  // Runs before anything else so a broken import / slow network can never leave a silent, endless loading screen.
+  window.__ethereaBoot = { done: false, errors: [] };
+  window.addEventListener('error', function (e) { window.__ethereaBoot.errors.push(e.message || String(e)); if (!window.__ethereaBoot.done && window.__ethereaFail) window.__ethereaFail(e.error || e.message); });
+  window.addEventListener('unhandledrejection', function (e) { window.__ethereaBoot.errors.push(String(e.reason)); if (!window.__ethereaBoot.done && window.__ethereaFail) window.__ethereaFail(e.reason); });
+  window.__ethereaFail = function (err) {
+    var box = document.getElementById('boot-error'); if (!box) return; var msg = (err && err.message) ? err.message : String(err);
+    document.getElementById('boot-error-text').textContent = msg; box.hidden = false; document.getElementById('boot-status').textContent = 'Etherea could not start.'; document.getElementById('boot').classList.add('failed');
+  };
+  window.__ethereaBoot.t = Date.now();
+  setInterval(function () { if (!window.__ethereaBoot.done && Date.now() - window.__ethereaBoot.t > 30000) window.__ethereaFail('Loading has stalled for 30 seconds. Check your internet connection (Three.js loads from a CDN), make sure the game is served over http:// (not file://), then reload.'); }, 4000);
+  if (location.protocol === 'file:') window.addEventListener('DOMContentLoaded', function () { window.__ethereaFail('Etherea must be served over HTTP. Opening index.html directly (file://) blocks ES modules. Use VS Code Live Server or run "python -m http.server" in this folder, then open http://localhost:8000.'); });
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="viewport" aria-hidden="true"></div>
+
+  <!-- ===== HUD ===== -->
+  <div id="hud" hidden>
+    <div id="realm-banner" aria-live="polite"><h1 id="realm-name"></h1><p id="realm-sub"></p></div>
+    <div id="crosshair" aria-hidden="true"></div>
+    <div id="prompt" class="prompt" hidden role="status"><span class="key">E</span><div class="ptxt"><strong id="prompt-label"></strong><span id="prompt-verb"></span><em id="prompt-reason"></em></div></div>
+    <div id="guide"><i></i><span id="guide-text"></span></div>
+    <div id="hud-pips" aria-label="Realm progress"></div>
+    <div id="hud-buttons">
+      <button id="btn-journal" class="hud-btn" title="Journal (J)">Journal</button>
+      <button id="btn-sound" class="hud-btn" title="Toggle sound (M)">Sound on</button>
+      <button id="btn-help" class="hud-btn" title="Help (H)">?</button>
+    </div>
+    <div id="toasts" aria-live="polite"></div>
+    <button id="click-to-look" hidden>Click to look around</button>
+    <div id="save-chip" aria-hidden="true">Saved</div>
+  </div>
+  <div id="dev-panel" hidden></div>
+
+  <!-- ===== Transitions ===== -->
+  <div id="fade" aria-hidden="true"><div id="fade-msg"></div></div>
+
+  <!-- ===== Loading / boot ===== -->
+  <section id="boot" class="screen">
+    <div class="boot-inner">
+      <div class="logo">Etherea</div>
+      <div class="boot-bar"><div id="boot-fill"></div></div>
+      <p id="boot-status">Preparing a little world…</p>
+      <div id="boot-error" hidden><strong>Something went wrong</strong><p id="boot-error-text"></p><button class="btn" onclick="location.reload()">Reload</button></div>
+      <noscript><p>Etherea needs JavaScript and WebGL.</p></noscript>
+    </div>
+  </section>
+
+  <!-- ===== Title ===== -->
+  <section id="title" class="screen" hidden>
+    <div class="title-inner">
+      <h1>Etherea</h1>
+      <p class="tagline">A place between beginnings and becoming</p>
+      <nav class="menu" aria-label="Main menu">
+        <button id="btn-continue" class="btn primary">Continue</button>
+        <button id="btn-new" class="btn">New Journey</button>
+        <button id="btn-title-settings" class="btn">Settings</button>
+        <button id="btn-credits" class="btn">Credits</button>
+      </nav>
+      <p id="title-note" class="small"></p>
+    </div>
+  </section>
+
+  <!-- ===== Pause ===== -->
+  <section id="pause" class="screen overlay" hidden>
+    <div class="panel narrow"><h2>Paused</h2>
+      <nav class="menu">
+        <button id="p-resume" class="btn primary">Resume</button>
+        <button id="p-journal" class="btn">Journal</button>
+        <button id="p-settings" class="btn">Settings</button>
+        <button id="p-help" class="btn">Controls</button>
+        <button id="p-unstick" class="btn">I’m stuck</button>
+        <button id="p-sanctuary" class="btn">Return to Sanctuary</button>
+        <button id="p-menu" class="btn">Main menu</button>
+      </nav>
+      <p id="p-save" class="small"></p>
+    </div>
+  </section>
+
+  <!-- ===== Settings ===== -->
+  <section id="settings" class="screen overlay" hidden>
+    <div class="panel"><h2>Settings</h2>
+      <div class="grid">
+        <label>Mouse sensitivity<input id="s-sens" type="range" min="0.2" max="3" step="0.05"><output></output></label>
+        <label>Field of view<input id="s-fov" type="range" min="60" max="100" step="1"><output></output></label>
+        <label>Master volume<input id="s-master" type="range" min="0" max="1" step="0.01"><output></output></label>
+        <label>Ambient volume<input id="s-ambient" type="range" min="0" max="1" step="0.01"><output></output></label>
+        <label>Music volume<input id="s-music" type="range" min="0" max="1" step="0.01"><output></output></label>
+        <label>Graphics quality<select id="s-quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+        <label class="check"><input id="s-fullscreen" type="checkbox"> Fullscreen</label>
+        <label class="check"><input id="s-invert" type="checkbox"> Invert vertical look</label>
+        <label class="check"><input id="s-bob" type="checkbox"> Head bob</label>
+        <label class="check"><input id="s-reduce" type="checkbox"> Reduce motion</label>
+        <label class="check"><input id="s-contrast" type="checkbox"> High-contrast interface</label>
+        <label class="check"><input id="s-toggle-sprint" type="checkbox"> Shift toggles sprint</label>
+        <label>Interface text size<select id="s-text"><option value="1">Normal</option><option value="1.15">Large</option><option value="1.3">Larger</option></select></label>
+      </div>
+      <div class="row"><button id="s-reset" class="btn danger">Reset progress…</button><button id="s-close" class="btn primary">Done</button></div>
+    </div>
+  </section>
+
+  <!-- ===== Credits / Help ===== -->
+  <section id="credits" class="screen overlay" hidden><div class="panel"><h2>Credits</h2><div id="credits-body"></div><div class="row"><button class="btn primary close">Close</button></div></div></section>
+  <section id="help" class="screen overlay" hidden>
+    <div class="panel"><h2>Controls</h2>
+      <table class="keys"><tbody>
+        <tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td>Move</td></tr><tr><td>Mouse</td><td>Look around</td></tr><tr><td><kbd>Shift</kbd></td><td>Sprint</td></tr><tr><td><kbd>Space</kbd></td><td>Jump</td></tr>
+        <tr><td><kbd>E</kbd></td><td>Interact / read / step through</td></tr><tr><td><kbd>J</kbd></td><td>Journal</td></tr><tr><td><kbd>M</kbd></td><td>Sound on / off</td></tr><tr><td><kbd>H</kbd></td><td>This help</td></tr><tr><td><kbd>Esc</kbd></td><td>Pause / release the mouse</td></tr>
+      </tbody></table>
+      <p class="small">If the mouse will not lock, hold the left button and drag to look around.</p>
+      <div class="row"><button class="btn primary close">Close</button></div>
+    </div>
+  </section>
+
+  <!-- ===== Journal ===== -->
+  <section id="journal" class="screen overlay" hidden>
+    <div class="book" role="dialog" aria-label="Journal">
+      <aside class="book-nav"><h2>Journal</h2><div id="j-total" class="small"></div><div id="j-chapters"></div></aside>
+      <div class="book-page"><button class="x close" aria-label="Close journal">×</button><div id="j-content"></div></div>
+    </div>
+  </section>
+
+  <!-- ===== Story card ===== -->
+  <section id="card" class="screen overlay" hidden>
+    <article class="story" role="dialog" aria-modal="true"><p id="card-eyebrow" class="eyebrow"></p><h2 id="card-title"></h2><div id="card-art"></div><div id="card-body" class="body"></div><div id="card-actions" class="row"></div><p id="card-note" class="small"></p><div class="row"><button id="card-close" class="btn primary">Keep this</button></div></article>
+  </section>
+
+  <!-- ===== Telescope ===== -->
+  <section id="scope" class="screen overlay" hidden><canvas id="scope-canvas"></canvas><div id="scope-ui"><p id="scope-hint">Move the mouse to drift across the sky.</p><div id="scope-reading"><h3></h3><p></p></div><button id="scope-close" class="btn">Step back</button></div></section>
+
+  <!-- ===== Confirm ===== -->
+  <section id="confirm" class="screen overlay top" hidden><div class="panel narrow"><h2 id="confirm-title"></h2><p id="confirm-text"></p><div class="row"><button id="confirm-no" class="btn">Cancel</button><button id="confirm-yes" class="btn danger">Confirm</button></div></div></section>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
